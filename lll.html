@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Hangman</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: linear-gradient(135deg, blue, green);
+        }
+
+        h1 {
+            color: white;
+        }
+
+        #game, #endScreen {
+            background: white;
+            width: 520px;
+            margin: auto;
+            display: none;
+        }
+
+        #startScreen {
+            margin: 30px auto;
+            width: 150px;
+            height: 150px;
+        }
+
+        #word {
+            font-size: 36px;
+            letter-spacing: 10px;
+            margin: 20px;
+        }
+
+        #letters button {
+            margin: 4px;
+            padding: 10px 14px;
+            color: black;
+            cursor: pointer;
+        }
+
+        #letters button:hover {
+            background: blue;
+        }
+
+        #letters button:disabled {
+            background: gray;
+        }
+
+        #result {
+            font-size: 22px;
+            margin-top: 10px;
+            min-height: 30px;
+        }
+
+        #langBtn, #startBtn, #restartBtn {
+            margin: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .hangman-part {
+            width: 100px;
+            height: 100px;
+            display: block;
+            margin: 5px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Hangman</h1>
+
+    <div id="startScreen">
+        <img src="start.png" alt="Kliknij, aby rozpocząć grę" title="Kliknij, aby rozpocząć" style="cursor:pointer; width:150px; height:150px;" id="startImage">
+        <br>
+        <button id="startBtn">Start</button>
+    </div>
+
+    <div id="game">
+        <button id="langBtn">Przełącz na cyrylicę</button>
+
+        <div id="hangmanContainer">
+            <img id="hangmanImage" class="hangman-part" src="" alt="Hangman" />
+        </div>
+
+        <div id="word"></div>
+        <div id="letters"></div>
+        <div id="result"></div>
+    </div>
+
+    <div id="endScreen">
+        <div id="endMessage" style="font-size:24px; margin:20px;"></div>
+        <button id="restartBtn">Zagraj ponownie</button>
+    </div>
+
+    <script>
+        let language = "latin";
+
+        const alphabets = {
+            latin: "abcdefghijklmnopqrstuvwxyz",
+            cyrillic: "абвгдежзийклмнопрстуфхцчшщыэюя"
+        };
+
+        const words = {
+            latin: ["komputer", "javascript", "internet", "algorytm"],
+            cyrillic: ["компьютер", "алгоритм", "интернет", "программа"]
+        };
+
+        let word;
+        let guessed;
+        let mistakes;
+        const maxMistakes = 10;
+        const wordDiv = document.getElementById("word");
+        const lettersDiv = document.getElementById("letters");
+        const resultDiv = document.getElementById("result");
+        const hangmanImage = document.getElementById("hangmanImage");
+        const startScreen = document.getElementById("startScreen");
+        const startBtn = document.getElementById("startBtn");
+        const langBtn = document.getElementById("langBtn");
+        const gameDiv = document.getElementById("game");
+        const endScreen = document.getElementById("endScreen");
+        const endMessage = document.getElementById("endMessage");
+        const restartBtn = document.getElementById("restartBtn");
+        const startImage = document.getElementById("startImage");
+
+        const hangmanParts = [
+            "1.png",
+            "2.png",
+            "3.png",
+            "4.png",
+            "5.png",
+            "6.png",
+            "7.png",
+            "8.png",
+            "9.png",
+            "10.png"
+        ];
+
+        startImage.onclick = startBtn.onclick = () => {
+            startScreen.style.display = "none";
+            gameDiv.style.display = "block";
+            langBtn.style.display = "inline-block";
+            startGame();
+        };
+
+        function startGame() {
+            lettersDiv.innerHTML = "";
+            resultDiv.textContent = "";
+            guessed = [];
+            mistakes = 0;
+            hangmanImage.src = "";
+            endScreen.style.display = "none";
+
+            word = words[language][Math.floor(Math.random() * words[language].length)];
+            displayWord();
+            createLetters();
+        }
+
+        function displayWord() {
+            let display = "";
+            for (let letter of word) {
+                display += guessed.includes(letter) ? letter + " " : "_ ";
+            }
+            wordDiv.textContent = display;
+
+            if (!display.includes("_")) {
+                
+                resultDiv.textContent = "Słowo zostało odgadnięte!";
+            }
+        }
+
+        function createLetters() {
+            const alphabet = alphabets[language];
+            for (let letter of alphabet) {
+                const btn = document.createElement("button");
+                btn.textContent = letter;
+                btn.onclick = () => guess(letter, btn);
+                lettersDiv.appendChild(btn);
+            }
+        }
+
+        function guess(letter, btn) {
+            btn.disabled = true;
+            if (word.includes(letter)) {
+                guessed.push(letter);
+            } else {
+                if (mistakes < maxMistakes) {
+                    hangmanImage.src = hangmanParts[mistakes];
+                    mistakes++;
+                }
+            }
+            displayWord();
+
+           
+            if (mistakes === maxMistakes) {
+                showEndScreen(false);
+            }
+        }
+
+        function disableLetters() {
+            document.querySelectorAll("#letters button").forEach(b => b.disabled = true);
+        }
+
+        function showEndScreen(won) {
+            gameDiv.style.display = "none";
+            endScreen.style.display = "block";
+            disableLetters();
+            if (won) {
+                endMessage.textContent = "Wygrales! Słowo: " + word;
+            } else {
+                endMessage.textContent = "Przegrales! Słowo: " + word;
+            }
+        }
+
+        langBtn.onclick = () => {
+            language = language === "latin" ? "cyrillic" : "latin";
+            langBtn.textContent = language === "latin" ? "Przełącz na cyrylicę" : "Przełącz na alfabet łaciński";
+            startGame();
+        };
+
+        restartBtn.onclick = () => {
+            endScreen.style.display = "none";
+            gameDiv.style.display = "block";
+            startGame();
+        };
+    </script>
+
+</body>
+</html>
